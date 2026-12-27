@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillBridge — Community Skill-Sharing Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom scrollbar for chat and feed */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .pulse-dot::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: inherit;
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- ==================== AUTHENTICATION SCREEN (LOG IN / SIGN UP) ==================== -->
+    <div id="authScreen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 relative overflow-hidden">
+        <!-- Ambient Background Glows -->
+        <div class="absolute -top-24 -left-24 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden relative z-10">
+            <!-- Auth Header -->
+            <div class="px-6 pt-7 pb-5 text-center border-b border-slate-100">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
+                    <i class="fa-solid fa-handshake-angle text-xl"></i>
+                </div>
+                <h1 class="font-extrabold text-2xl tracking-tight text-slate-900">Skill<span class="text-indigo-600">Bridge</span></h1>
+                <p class="text-xs text-slate-500 mt-1">Community Skill-Sharing &amp; AI-Assisted Live Help</p>
+
+                <!-- Log In / Sign Up Toggle -->
+                <div class="mt-5 bg-slate-100 p-1 rounded-xl grid grid-cols-2 gap-1 border border-slate-200">
+                    <button id="tabLogin" type="button" onclick="switchAuthTab('login')"
+                        class="py-2 rounded-lg text-sm font-bold transition-all bg-white text-indigo-700 shadow-sm">
+                        Log In
+                    </button>
+                    <button id="tabSignup" type="button" onclick="switchAuthTab('signup')"
+                        class="py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-900">
+                        Sign Up
+                    </button>
+                </div>
+            </div>
+
+            <!-- Auth Form Body -->
+            <div class="p-6 space-y-4">
+                <!-- Inline Error/Success Alert -->
+                <div id="authAlert" class="hidden text-xs font-semibold px-3.5 py-2.5 rounded-xl border"></div>
+
+                <!-- LOG IN FORM -->
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Email Address</label>
+                        <input id="loginEmail" type="email" required placeholder="you@example.com"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+                        <input id="loginPassword" type="password" required placeholder="••••••••"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none transition">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-500/20 transition cursor-pointer">
+                        Log In to SkillBridge
+                    </button>
+                </form>
+
+                <!-- SIGN UP FORM -->
+                <form id="signupForm" onsubmit="handleSignup(event)" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Full Name</label>
+                        <input id="signupName" type="text" required placeholder="Alex Morgan"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Email Address</label>
+                        <input id="signupEmail" type="email" required placeholder="alex@example.com"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+                        <input id="signupPassword" type="password" required minlength="4" placeholder="Create a password"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">I am joining as:</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700 text-xs font-bold transition">
+                                <input type="radio" name="signupRole" value="seeker" checked class="sr-only" onchange="toggleSignupSkills()">
+                                <i class="fa-solid fa-hand-holding-heart"></i> I Need Help
+                            </label>
+                            <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 text-xs font-bold transition">
+                                <input type="radio" name="signupRole" value="volunteer" class="sr-only" onchange="toggleSignupSkills()">
+                                <i class="fa-solid fa-user-shield"></i> I'm a Volunteer
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Volunteer Skill Tags (shown only when Volunteer is selected) -->
+                    <div id="signupSkillsWrapper" class="hidden space-y-2">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">Select Your Skills</label>
+                        <div id="signupSkillTags" class="flex flex-wrap gap-2">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-500/20 transition cursor-pointer">
+                        Create Free Account
+                    </button>
+                </form>
+
+                <!-- Quick Demo Accounts -->
+                <div class="pt-4 border-t border-slate-100">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center mb-2.5">Try Demo Account (Instant Access)</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="loginDemo('seeker')"
+                            class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-hand-holding-heart"></i> Need Help Demo
+                        </button>
+                        <button type="button" onclick="loginDemo('volunteer')"
+                            class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-user-shield"></i> Volunteer Demo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APPLICATION SHELL (SHOWN WHEN LOGGED IN) ==================== -->
+    <div id="appShell" class="hidden min-h-screen flex flex-col">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="switchRole('seeker')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <i class="fa-solid fa-handshake-angle text-lg"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-tight text-slate-900">Skill<span class="text-indigo-600">Bridge</span></span>
+                    <span class="hidden sm:inline-block ml-1.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Beta</span>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="hidden md:flex flex-1 max-w-md relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input id="globalSearch" type="text" placeholder="Search skills, forum questions, or guides..."
+                    class="w-full pl-10 pr-4 py-2 bg-slate-100 border border-transparent focus:border-indigo-500 focus:bg-white rounded-xl text-sm outline-none transition-all"
+                    oninput="filterForum()">
+            </div>
+
+            <!-- Right Controls: Role Switcher + Profile -->
+            <div class="flex items-center gap-3 shrink-0">
+                <!-- Role Switcher Toggle -->
+                <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+                    <button id="btnRoleSeeker" onclick="switchRole('seeker')"
+                        class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+                        <i class="fa-solid fa-hand-holding-heart mr-1.5"></i>Need Help
+                    </button>
+                    <button id="btnRoleVolunteer" onclick="switchRole('volunteer')"
+                        class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 relative">
+                        <i class="fa-solid fa-user-shield mr-1.5"></i>Volunteer
+                        <span id="volunteerAlertBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">2</span>
+                    </button>
+                </div>
+
+                <!-- Profile Indicator -->
+                <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+                    <button onclick="openGithubModal()" title="Deploy to GitHub"
+                        class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-brands fa-github text-sm"></i> GitHub / Setup
+                    </button>
+                    <div class="hidden sm:block text-right leading-tight">
+                        <p id="profileName" class="text-xs font-bold text-slate-800">Jordan Lee</p>
+                        <p id="profileBadge" class="text-[11px] font-medium text-emerald-600">Verified Member</p>
+                    </div>
+                    <div id="profileAvatar" class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center border-2 border-white shadow-sm">
+                        JL
+                    </div>
+                    <button onclick="handleSignOut()" title="Sign Out"
+                        class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket sm:mr-1"></i><span class="hidden sm:inline">Sign Out</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- ==================== VIEW 1: NEED HELP (SEEKER DASHBOARD) ==================== -->
+        <section id="seekerView" class="space-y-8">
+            <!-- Greeting & Stats -->
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">How can our community help today?</h1>
+                    <p class="text-slate-500 mt-1 text-sm sm:text-base">Connect instantly with a verified volunteer via AI-assisted live chat, or post to the Q&A forum.</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs font-semibold text-slate-600 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="pulse-dot absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span><strong class="text-slate-900">19 volunteers</strong> online right now</span>
+                </div>
+            </div>
+
+            <!-- Live Volunteer Availability Bar -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                        <i class="fa-solid fa-signal text-emerald-500"></i> Live Volunteer Availability
+                    </h2>
+                    <span class="text-xs text-slate-400">Updated in real time</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="availabilityBar">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Two Prominent Action Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Card 1: Start Live Chat -->
+                <div class="group relative bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-900/15 overflow-hidden flex flex-col justify-between transition-transform hover:-translate-y-0.5">
+                    <div class="absolute -right-8 -top-8 w-44 h-44 bg-emerald-400/20 rounded-full blur-2xl pointer-events-none"></div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-4">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-xs font-semibold text-emerald-300 border border-white/15">
+                                <i class="fa-solid fa-sparkles"></i> AI Triage Assistant
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/25 text-xs font-semibold text-emerald-200">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> 19 Live Volunteers
+                            </span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold tracking-tight mb-2">Start Live Chat</h3>
+                        <p class="text-indigo-100/90 text-sm leading-relaxed max-w-md">
+                            Need immediate hands-on guidance? Tell our AI assistant what's wrong — it cleans up your request and dispatches it straight to available experts.
+                        </p>
+                    </div>
+                    <div class="mt-8 flex items-center gap-4">
+                        <button onclick="openTriageModal()" class="inline-flex items-center gap-2 bg-white text-indigo-700 hover:bg-emerald-50 font-bold px-6 py-3 rounded-xl shadow-lg transition-all cursor-pointer">
+                            <i class="fa-solid fa-comments"></i> Start Live Chat
+                            <i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"></i>
+                        </button>
+                        <span class="text-xs text-indigo-200/80">Avg. wait: ~45 sec</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Open a Forum Post -->
+                <div class="group bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between hover:-translate-y-0.5">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-4">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
+                                <i class="fa-solid fa-clock"></i> Async Q&amp;A Help
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
+                                Great for photos &amp; details
+                            </span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">Open a Forum Post</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed max-w-md">
+                            Volunteers busy or not in a rush? Post your question with photos and details so multiple experts can reply with step-by-step advice.
+                        </p>
+                    </div>
+                    <div class="mt-8 flex items-center gap-4">
+                        <button onclick="openForumModal()" class="inline-flex items-center gap-2 bg-slate-900 text-white hover:bg-indigo-600 font-bold px-6 py-3 rounded-xl shadow-sm transition-all cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square"></i> Create Forum Post
+                        </button>
+                        <span class="text-xs text-slate-500">94% answered in 2 hrs</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Forum Questions Feed -->
+            <div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Recent Forum Questions</h2>
+                        <p class="text-sm text-slate-500">Learn from community solutions or jump in to help someone.</p>
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1" id="forumCategoryFilter">
+                        <button onclick="setForumFilter('All')" data-cat="All" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white shrink-0">All</button>
+                        <button onclick="setForumFilter('Car Repair')" data-cat="Car Repair" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0">Car Repair</button>
+                        <button onclick="setForumFilter('Tech Help')" data-cat="Tech Help" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0">Tech Help</button>
+                        <button onclick="setForumFilter('Home Fix')" data-cat="Home Fix" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0">Home Fix</button>
+                        <button onclick="setForumFilter('Tutoring')" data-cat="Tutoring" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0">Tutoring</button>
+                        <button onclick="setForumFilter('Cooking')" data-cat="Cooking" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0">Cooking</button>
+                    </div>
+                </div>
+
+                <div id="forumFeed" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Forum cards rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: VOLUNTEER DASHBOARD ==================== -->
+        <section id="volunteerView" class="hidden space-y-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">Volunteer Mode</span>
+                        <span id="volStatusPill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online &amp; Accepting Chats
+                        </span>
+                    </div>
+                    <h1 class="text-2xl font-extrabold text-slate-900">Incoming Help Requests</h1>
+                    <p class="text-sm text-slate-500">Review AI-triaged summaries before accepting a live chat session.</p>
+                </div>
+
+                <!-- Online/Offline Toggle -->
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-3 cursor-pointer select-none bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+                        <span class="text-sm font-semibold text-slate-700">Availability</span>
+                        <div class="relative">
+                            <input type="checkbox" id="volOnlineToggle" class="sr-only peer" checked onchange="toggleVolunteerStatus(this.checked)">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Selected Skills Bar -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Your Active Skills (Click to toggle)</h2>
+                <div class="flex flex-wrap gap-2" id="volunteerSkillToggles">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- Incoming Live Chat Requests -->
+            <div>
+                <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-bell text-indigo-600"></i> Pending Live Chat Queue
+                </h2>
+                <div id="volunteerRequestsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL 1: AI TRIAGE & LIVE CHAT ==================== -->
+    <div id="triageModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-sparkles"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base" id="triageModalTitle">AI Triage Assistant</h3>
+                        <p class="text-xs text-slate-300" id="triageModalSubtitle">Describe your problem so we can match the right volunteer</p>
+                    </div>
+                </div>
+                <button onclick="closeTriageModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- STEP 1: Problem Input Form -->
+            <div id="triageStep1" class="p-6 overflow-y-auto space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Skill Category</label>
+                        <select id="triageCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-indigo-500 outline-none">
+                            <option value="Car Repair">Car Repair</option>
+                            <option value="Tech Help">Tech Help</option>
+                            <option value="Home Fix">Home Fix</option>
+                            <option value="Tutoring">Tutoring</option>
+                            <option value="Cooking">Cooking</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Urgency Level</label>
+                        <select id="triageUrgency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-indigo-500 outline-none">
+                            <option value="High">High — Stuck right now</option>
+                            <option value="Medium" selected>Medium — Need help today</option>
+                            <option value="Low">Low — Just a quick question</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">What do you need help with?</label>
+                    <textarea id="triageProblem" rows="4" placeholder="Example: My 2016 Honda Civic won't start and makes a rapid clicking sound when I turn the key. The dashboard lights turn on though."
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none resize-none"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button onclick="closeTriageModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button onclick="runAiTriage()" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Analyze with AI
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 2: AI Generated Dispatch Card -->
+            <div id="triageStep2" class="hidden p-6 overflow-y-auto space-y-5">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+                    <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 text-lg"></i>
+                    <div>
+                        <p class="text-sm font-bold text-emerald-900">AI Dispatch Card Ready</p>
+                        <p class="text-xs text-emerald-700">We cleaned up your request so a volunteer can immediately understand and accept.</p>
+                    </div>
+                </div>
+
+                <!-- Structured Dispatch Card -->
+                <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50 space-y-3 shadow-inner">
+                    <div class="flex items-center justify-between">
+                        <span id="dispatchCatBadge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-bold">Car Repair</span>
+                        <span id="dispatchUrgencyBadge" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">Medium Urgency</span>
+                    </div>
+                    <h4 id="dispatchSummaryTitle" class="font-bold text-slate-900 text-base">No-start condition with rapid clicking noise</h4>
+                    <p id="dispatchSummaryBody" class="text-sm text-slate-600 leading-relaxed"></p>
+                    <div class="pt-2 border-t border-slate-200 flex flex-wrap gap-2 text-xs text-slate-500">
+                        <span class="bg-white px-2.5 py-1 rounded-md border border-slate-200"><i class="fa-solid fa-toolbox mr-1 text-indigo-500"></i>Suggested tools: Multimeter / Jumper cables</span>
+                        <span class="bg-white px-2.5 py-1 rounded-md border border-slate-200"><i class="fa-solid fa-clock mr-1 text-emerald-500"></i>Est. chat: 10–15 min</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-2">
+                    <button onclick="backToTriageStep1()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Edit
+                    </button>
+                    <button onclick="sendToVolunteers()" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20 flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> Send to Volunteers
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 3: Matching Simulation -->
+            <div id="triageStep3" class="hidden p-10 text-center space-y-4">
+                <div class="w-16 h-16 mx-auto rounded-full bg-indigo-50 border-4 border-indigo-200 border-t-indigo-600 animate-spin"></div>
+                <h4 class="text-lg font-bold text-slate-900">Broadcasting to available volunteers...</h4>
+                <p id="matchingStatusText" class="text-sm text-slate-500">Notifying 4 online verified experts in Car Repair</p>
+            </div>
+
+            <!-- STEP 4: Live Chat Interface -->
+            <div id="triageStep4" class="hidden flex flex-col h-[500px]">
+                <div class="px-6 py-3 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center relative">
+                            MR
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-white rounded-full"></span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900" id="chatVolunteerName">Marcus Rivera <span class="text-emerald-600 text-xs font-semibold ml-1"><i class="fa-solid fa-badge-check"></i> Verified</span></p>
+                            <p class="text-xs text-slate-500" id="chatVolunteerRole">ASE Certified Mechanic • 4.9★ (142 helps)</p>
+                        </div>
+                    </div>
+                    <button onclick="closeTriageModal()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg">End Chat</button>
+                </div>
+
+                <!-- Messages Container -->
+                <div id="chatMessages" class="flex-1 p-5 overflow-y-auto space-y-3 bg-slate-50">
+                    <!-- Chat bubbles added by JS -->
+                </div>
+
+                <!-- Input Bar -->
+                <form onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                    <input id="chatInput" type="text" placeholder="Type your message to the volunteer..."
+                        class="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/30">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: FORUM POST COMPOSER ==================== -->
+    <div id="forumModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-pen-to-square text-emerald-400"></i> Open a Forum Post</h3>
+                <button onclick="closeForumModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="submitForumPost(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Category</label>
+                    <select id="forumCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:border-indigo-500 outline-none">
+                        <option value="Car Repair">Car Repair</option>
+                        <option value="Tech Help">Tech Help</option>
+                        <option value="Home Fix">Home Fix</option>
+                        <option value="Tutoring">Tutoring</option>
+                        <option value="Cooking">Cooking</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Question Title</label>
+                    <input id="forumTitle" type="text" required placeholder="e.g., How to fix a slow-draining bathroom sink?"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Description</label>
+                    <textarea id="forumDesc" rows="3" required placeholder="Share what you've tried so far and any helpful details..."
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 outline-none resize-none"></textarea>
+                </div>
+                <div class="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-indigo-400 transition cursor-pointer bg-slate-50">
+                    <i class="fa-solid fa-image text-slate-400 text-xl mb-1"></i>
+                    <p class="text-xs font-medium text-slate-500">Optional: Attach a photo (placeholder)</p>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeForumModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">Post Question</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: DEPLOY TO GITHUB HELPER ==================== -->
+    <div id="githubModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fa-brands fa-github text-2xl"></i>
+                    <div>
+                        <h3 class="font-bold text-base">Deploy SkillBridge to GitHub Pages</h3>
+                        <p class="text-xs text-slate-300">Zero build step required — just push and enable Pages</p>
+                    </div>
+                </div>
+                <button onclick="closeGithubModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5 text-sm">
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-2">1. Recommended Folder Structure</h4>
+                    <pre class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto">skillbridge/
+├── index.html          # Rename skillbridge.html to index.html
+└── README.md           # Project overview &amp; live demo link</pre>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-bold text-slate-900">2. Git Commands to Publish</h4>
+                        <button type="button" onclick="copyText('gitCommandsBlock', 'Git commands copied!')"
+                            class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer">
+                            <i class="fa-regular fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <pre id="gitCommandsBlock" class="bg-slate-900 text-slate-100 p-4 rounded-2xl text-xs font-mono overflow-x-auto">git init
+git add index.html README.md
+git commit -m "Initial SkillBridge prototype"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/skillbridge.git
+git push -u origin main</pre>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-bold text-slate-900">3. Starter README.md</h4>
+                        <button type="button" onclick="copyText('readmeBlock', 'README.md copied!')"
+                            class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer">
+                            <i class="fa-regular fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <pre id="readmeBlock" class="bg-slate-50 border border-slate-200 text-slate-700 p-4 rounded-2xl text-xs font-mono overflow-x-auto"># SkillBridge
+Community skill-sharing dashboard with AI triage live chat, Q&amp;A forum, and Volunteer Mode.
+
+## Quick Start
+Open `index.html` in any browser or enable **Settings → Pages → main branch** on GitHub.</pre>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-xs text-indigo-900">
+                    <strong>Enable GitHub Pages:</strong> Go to your repository's <strong>Settings → Pages</strong>, choose <strong>Deploy from a branch</strong>, select <code>main</code> / <code>/(root)</code>, and click <strong>Save</strong>.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- END #appShell -->
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        // ---- Authentication & LocalStorage Keys ----
+        const USERS_KEY = 'skillbridge_users_v1';
+        const SESSION_KEY = 'skillbridge_session_v1';
+        const signupSkillOptions = ['Auto Repair', 'Plumbing', 'Tech Support', 'Tutoring', 'Electrical', 'Bike Repair'];
+        let selectedSignupSkills = new Set(['Auto Repair', 'Tech Support']);
+        let currentUser = null;
+
+        // ---- Mock Data ----
+        const skillCategories = [
+            { name: 'Car Repair', icon: 'fa-car', count: 4, status: 'online' },
+            { name: 'Tech Help', icon: 'fa-laptop-code', count: 6, status: 'online' },
+            { name: 'Home Fix', icon: 'fa-screwdriver-wrench', count: 3, status: 'busy' },
+            { name: 'Tutoring', icon: 'fa-graduation-cap', count: 4, status: 'online' },
+            { name: 'Cooking', icon: 'fa-utensils', count: 2, status: 'busy' },
+        ];
+
+        let forumPosts = [
+            {
+                id: 1,
+                category: 'Car Repair',
+                title: 'Squeaking brakes only when reversing out of driveway?',
+                desc: 'It stops after I drive a block. Pads were replaced about 6 months ago. Is this normal morning moisture or something else?',
+                author: 'Alex M.',
+                time: '24 mins ago',
+                replies: 3,
+                solved: true
+            },
+            {
+                id: 2,
+                category: 'Tech Help',
+                title: 'Wi-Fi keeps dropping on my Windows laptop after sleep mode',
+                desc: 'Every time I open the lid, I have to disconnect and reconnect to my home network. Any permanent driver fix?',
+                author: 'Priya S.',
+                time: '1 hr ago',
+                replies: 5,
+                solved: false
+            },
+            {
+                id: 3,
+                category: 'Home Fix',
+                title: 'Best way to patch a small drywall hole from a doorknob?',
+                desc: 'About 2 inches wide in a hallway. Should I use a mesh patch or a full piece of drywall?',
+                author: 'David K.',
+                time: '2 hrs ago',
+                replies: 4,
+                solved: true
+            },
+            {
+                id: 4,
+                category: 'Cooking',
+                title: 'How do I keep roasted broccoli crispy instead of soggy?',
+                desc: 'I roast at 400°F with olive oil, but it always turns out steamed and soft. Help!',
+                author: 'Elena R.',
+                time: '3 hrs ago',
+                replies: 7,
+                solved: true
+            }
+        ];
+
+        let volunteerRequests = [
+            {
+                id: 101,
+                name: 'Samira T.',
+                category: 'Car Repair',
+                urgency: 'High',
+                title: 'Check engine light flashing after fuel fill-up',
+                summary: 'AI Summary: Vehicle experienced flashing CEL immediately after refueling. User pulled over safely. Likely loose gas cap or misfire; needs step-by-step guidance.',
+                time: 'Just now'
+            },
+            {
+                id: 102,
+                name: 'Chris B.',
+                category: 'Tech Help',
+                urgency: 'Medium',
+                title: 'Excel VLOOKUP returning #N/A on matching IDs',
+                summary: 'AI Summary: Formatting mismatch suspected (text vs. number) between two sheets. User has 15 minutes before a presentation.',
+                time: '2 mins ago'
+            }
+        ];
+
+        let activeFilter = 'All';
+        let activeVolunteerSkills = new Set(['Car Repair', 'Tech Help', 'Home Fix']);
+        let currentChatSummary = '';
+        let currentVolunteerName = 'Marcus Rivera';
+
+        // ---- Init ----
+        function init() {
+            renderSignupSkillTags();
+            renderAvailabilityBar();
+            renderForumFeed();
+            renderVolunteerSkills();
+            renderVolunteerRequests();
+
+            // Check existing session in localStorage
+            try {
+                const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+                if (saved && saved.email) {
+                    enterApp(saved);
+                } else {
+                    showAuthScreen();
+                }
+            } catch {
+                showAuthScreen();
+            }
+        }
+
+        // ---- Auth UI Helpers ----
+        function showAuthScreen() {
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('appShell').classList.add('hidden');
+        }
+
+        function enterApp(user) {
+            currentUser = user;
+            localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('hidden');
+
+            // Update header profile
+            const nameEl = document.getElementById('profileName');
+            const badgeEl = document.getElementById('profileBadge');
+            const avatarEl = document.getElementById('profileAvatar');
+            if (nameEl) nameEl.textContent = user.name;
+            if (badgeEl) badgeEl.textContent = user.role === 'volunteer' ? 'Volunteer Member' : 'Need Help Member';
+            if (avatarEl) {
+                const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'SB';
+                avatarEl.textContent = initials;
+            }
+
+            if (Array.isArray(user.skills) && user.skills.length > 0) {
+                activeVolunteerSkills = new Set(user.skills);
+                renderVolunteerSkills();
+            }
+
+            switchRole(user.role === 'volunteer' ? 'volunteer' : 'seeker');
+        }
+
+        function handleSignOut() {
+            localStorage.removeItem(SESSION_KEY);
+            currentUser = null;
+            showAuthScreen();
+            showToast('Signed out successfully.', 'info');
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const tabLogin = document.getElementById('tabLogin');
+            const tabSignup = document.getElementById('tabSignup');
+            const alertBox = document.getElementById('authAlert');
+            alertBox.classList.add('hidden');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                tabLogin.className = 'py-2 rounded-lg text-sm font-bold transition-all bg-white text-indigo-700 shadow-sm';
+                tabSignup.className = 'py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-900';
+            } else {
+                signupForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                tabSignup.className = 'py-2 rounded-lg text-sm font-bold transition-all bg-white text-indigo-700 shadow-sm';
+                tabLogin.className = 'py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-900';
+            }
+        }
+
+        function showAuthAlert(msg, isError = true) {
+            const box = document.getElementById('authAlert');
+            box.textContent = msg;
+            box.className = `text-xs font-semibold px-3.5 py-2.5 rounded-xl border ${isError ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`;
+            box.classList.remove('hidden');
+        }
+
+        function toggleSignupSkills() {
+            const role = document.querySelector('input[name="signupRole"]:checked')?.value;
+            const wrapper = document.getElementById('signupSkillsWrapper');
+            if (role === 'volunteer') wrapper.classList.remove('hidden');
+            else wrapper.classList.add('hidden');
+        }
+
+        function renderSignupSkillTags() {
+            const container = document.getElementById('signupSkillTags');
+            if (!container) return;
+            container.innerHTML = signupSkillOptions.map(skill => {
+                const active = selectedSignupSkills.has(skill);
+                return `<button type="button" onclick="toggleSignupSkill('${skill}')"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${skill}</button>`;
+            }).join('');
+        }
+
+        function toggleSignupSkill(skill) {
+            if (selectedSignupSkills.has(skill)) selectedSignupSkills.delete(skill);
+            else selectedSignupSkills.add(skill);
+            renderSignupSkillTags();
+        }
+
+        function getStoredUsers() {
+            try {
+                return JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signupName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+            const password = document.getElementById('signupPassword').value;
+            const role = document.querySelector('input[name="signupRole"]:checked')?.value || 'seeker';
+            const skills = role === 'volunteer' ? Array.from(selectedSignupSkills) : [];
+
+            const users = getStoredUsers();
+            if (users.some(u => u.email === email)) {
+                showAuthAlert('An account with that email already exists. Please log in.');
+                return;
+            }
+            const newUser = { name, email, password, role, skills };
+            users.push(newUser);
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+            enterApp(newUser);
+            showToast(`Welcome to SkillBridge, ${name}!`);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const users = getStoredUsers();
+            const match = users.find(u => u.email === email && u.password === password);
+            if (!match) {
+                showAuthAlert('Invalid email or password. Try creating an account or using a Demo button.');
+                return;
+            }
+            enterApp(match);
+            showToast(`Welcome back, ${match.name}!`);
+        }
+
+        function loginDemo(role) {
+            const demoUser = role === 'volunteer'
+                ? { name: 'Marcus Rivera (Demo)', email: 'volunteer@skillbridge.demo', role: 'volunteer', skills: ['Car Repair', 'Tech Help', 'Home Fix'] }
+                : { name: 'Jordan Lee (Demo)', email: 'helper@skillbridge.demo', role: 'seeker', skills: [] };
+            enterApp(demoUser);
+            showToast(`Signed in as ${demoUser.name}`);
+        }
+
+        // ---- GitHub Deploy Modal ----
+        function openGithubModal() {
+            document.getElementById('githubModal').classList.remove('hidden');
+        }
+        function closeGithubModal() {
+            document.getElementById('githubModal').classList.add('hidden');
+        }
+        function copyText(elementId, toastMsg) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = el.textContent;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            textarea.remove();
+            showToast(toastMsg);
+        }
+
+        // ---- Toast Helper ----
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'success'
+                ? 'bg-emerald-600 text-white'
+                : type === 'info' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-white';
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold transform transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-info'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ---- Role Switcher ----
+        function switchRole(role) {
+            const seekerView = document.getElementById('seekerView');
+            const volunteerView = document.getElementById('volunteerView');
+            const btnSeeker = document.getElementById('btnRoleSeeker');
+            const btnVol = document.getElementById('btnRoleVolunteer');
+            const badge = document.getElementById('volunteerAlertBadge');
+
+            if (role === 'seeker') {
+                seekerView.classList.remove('hidden');
+                volunteerView.classList.add('hidden');
+                btnSeeker.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm';
+                btnVol.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 relative';
+                if (volunteerRequests.length > 0) badge.classList.remove('hidden');
+            } else {
+                seekerView.classList.add('hidden');
+                volunteerView.classList.remove('hidden');
+                btnVol.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm relative';
+                btnSeeker.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ---- Availability Bar ----
+        function renderAvailabilityBar() {
+            const bar = document.getElementById('availabilityBar');
+            bar.innerHTML = skillCategories.map(cat => `
+                <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-indigo-200 transition">
+                    <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shrink-0">
+                        <i class="fa-solid ${cat.icon}"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 truncate">${cat.name}</p>
+                        <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${cat.status === 'online' ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+                            ${cat.count} ${cat.status === 'online' ? 'online' : 'busy'}
+                        </p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ---- Forum Feed ----
+        function setForumFilter(cat) {
+            activeFilter = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white shrink-0';
+                } else {
+                    btn.className = 'cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0';
+                }
+            });
+            renderForumFeed();
+        }
+
+        function filterForum() {
+            renderForumFeed();
+        }
+
+        function renderForumFeed() {
+            const query = (document.getElementById('globalSearch')?.value || '').toLowerCase();
+            const filtered = forumPosts.filter(p => {
+                const matchCat = activeFilter === 'All' || p.category === activeFilter;
+                const matchQuery = !query || p.title.toLowerCase().includes(query) || p.desc.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
+                return matchCat && matchQuery;
+            });
+
+            const container = document.getElementById('forumFeed');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-500 text-sm">No forum questions match your filter yet.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(post => `
+                <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">${post.category}</span>
+                            ${post.solved
+                                ? `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><i class="fa-solid fa-check mr-1"></i>Solved</span>`
+                                : `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Open</span>`
+                            }
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base leading-snug mb-1.5">${post.title}</h3>
+                        <p class="text-sm text-slate-600 line-clamp-2">${post.desc}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
+                        <span>By <strong class="text-slate-700">${post.author}</strong> • ${post.time}</span>
+                        <span class="font-semibold text-indigo-600"><i class="fa-regular fa-comment-dots mr-1"></i>${post.replies} replies</span>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // ---- Forum Modal ----
+        function openForumModal() {
+            document.getElementById('forumModal').classList.remove('hidden');
+        }
+        function closeForumModal() {
+            document.getElementById('forumModal').classList.add('hidden');
+        }
+        function submitForumPost(e) {
+            e.preventDefault();
+            const category = document.getElementById('forumCategory').value;
+            const title = document.getElementById('forumTitle').value.trim();
+            const desc = document.getElementById('forumDesc').value.trim();
+            if (!title || !desc) return;
+
+            forumPosts.unshift({
+                id: Date.now(),
+                category,
+                title,
+                desc,
+                author: 'Jordan Lee (You)',
+                time: 'Just now',
+                replies: 0,
+                solved: false
+            });
+            document.getElementById('forumTitle').value = '';
+            document.getElementById('forumDesc').value = '';
+            closeForumModal();
+            setForumFilter('All');
+            showToast('Your forum question is live!');
+        }
+
+        // ---- AI Triage & Live Chat Modal ----
+        function openTriageModal() {
+            document.getElementById('triageStep1').classList.remove('hidden');
+            document.getElementById('triageStep2').classList.add('hidden');
+            document.getElementById('triageStep3').classList.add('hidden');
+            document.getElementById('triageStep4').classList.add('hidden');
+            document.getElementById('triageModalTitle').textContent = 'AI Triage Assistant';
+            document.getElementById('triageModalSubtitle').textContent = 'Describe your problem so we can match the right volunteer';
+            document.getElementById('triageModal').classList.remove('hidden');
+        }
+        function closeTriageModal() {
+            document.getElementById('triageModal').classList.add('hidden');
+        }
+        function backToTriageStep1() {
+            document.getElementById('triageStep2').classList.add('hidden');
+            document.getElementById('triageStep1').classList.remove('hidden');
+        }
+
+        function runAiTriage() {
+            const cat = document.getElementById('triageCategory').value;
+            const urgency = document.getElementById('triageUrgency').value;
+            const raw = document.getElementById('triageProblem').value.trim() || `User needs live guidance with a ${cat.toLowerCase()} issue.`;
+
+            currentChatSummary = raw;
+            document.getElementById('dispatchCatBadge').textContent = cat;
+            document.getElementById('dispatchUrgencyBadge').textContent = `${urgency} Urgency`;
+            document.getElementById('dispatchSummaryTitle').textContent = `${cat} Assistance Request`;
+            document.getElementById('dispatchSummaryBody').textContent = `Triaged Summary: "${raw}" — Key details extracted and ready for a verified ${cat.toLowerCase()} volunteer to review.`;
+
+            document.getElementById('triageStep1').classList.add('hidden');
+            document.getElementById('triageStep2').classList.remove('hidden');
+        }
+
+        function sendToVolunteers() {
+            const cat = document.getElementById('triageCategory').value;
+            document.getElementById('triageStep2').classList.add('hidden');
+            document.getElementById('triageStep3').classList.remove('hidden');
+            document.getElementById('matchingStatusText').textContent = `Notifying available verified volunteers in ${cat}...`;
+
+            setTimeout(() => {
+                document.getElementById('triageStep3').classList.add('hidden');
+                document.getElementById('triageStep4').classList.remove('hidden');
+                document.getElementById('triageModalTitle').textContent = 'Live Chat Session';
+                document.getElementById('triageModalSubtitle').textContent = `Connected in ${cat}`;
+
+                const chatBox = document.getElementById('chatMessages');
+                chatBox.innerHTML = '';
+                appendMessage('system', `${currentVolunteerName} accepted your request!`);
+                appendMessage('volunteer', `Hi Jordan! I reviewed your AI summary about: "${currentChatSummary}". I'm happy to walk you through this step by step. What are you seeing right now?`);
+            }, 2000);
+        }
+
+        function appendMessage(sender, text) {
+            const chatBox = document.getElementById('chatMessages');
+            const wrapper = document.createElement('div');
+            if (sender === 'system') {
+                wrapper.className = 'text-center text-xs font-semibold text-emerald-700 bg-emerald-100/70 py-1.5 px-3 rounded-full mx-auto w-fit';
+                wrapper.textContent = text;
+            } else if (sender === 'user') {
+                wrapper.className = 'flex justify-end';
+                wrapper.innerHTML = `<div class="max-w-[80%] bg-indigo-600 text-white text-sm px-4 py-2.5 rounded-2xl rounded-tr-sm shadow-sm">${text}</div>`;
+            } else {
+                wrapper.className = 'flex justify-start';
+                wrapper.innerHTML = `<div class="max-w-[80%] bg-white border border-slate-200 text-slate-800 text-sm px-4 py-2.5 rounded-2xl rounded-tl-sm shadow-sm">${text}</div>`;
+            }
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            appendMessage('user', text);
+            input.value = '';
+            setTimeout(() => {
+                appendMessage('volunteer', `Got it, thanks for sharing that! Let's start with the quickest check first — can you confirm if everything looks secure and safe around you?`);
+            }, 1100);
+        }
+
+        // ---- Volunteer View ----
+        function toggleVolunteerStatus(isOnline) {
+            const pill = document.getElementById('volStatusPill');
+            if (isOnline) {
+                pill.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5';
+                pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online &amp; Accepting Chats';
+                showToast('You are now Online and visible to users.');
+            } else {
+                pill.className = 'px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5';
+                pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Offline';
+                showToast('You are now Offline.', 'info');
+            }
+        }
+
+        function renderVolunteerSkills() {
+            const container = document.getElementById('volunteerSkillToggles');
+            container.innerHTML = skillCategories.map(cat => {
+                const active = activeVolunteerSkills.has(cat.name);
+                return `
+                    <button onclick="toggleVolSkill('${cat.name}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 border ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                        <i class="fa-solid ${cat.icon}"></i> ${cat.name}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleVolSkill(name) {
+            if (activeVolunteerSkills.has(name)) activeVolunteerSkills.delete(name);
+            else activeVolunteerSkills.add(name);
+            renderVolunteerSkills();
+        }
+
+        function renderVolunteerRequests() {
+            const grid = document.getElementById('volunteerRequestsGrid');
+            if (volunteerRequests.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center text-slate-500 text-sm">All caught up! No pending live chat requests right now.</div>`;
+                return;
+            }
+            grid.innerHTML = volunteerRequests.map(req => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">${req.category}</span>
+                                <span class="px-2.5 py-0.5 rounded-lg ${req.urgency === 'High' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'} text-xs font-bold">${req.urgency}</span>
+                            </div>
+                            <span class="text-xs text-slate-400">${req.time}</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">${req.title}</h3>
+                        <p class="text-xs text-slate-500 mb-3">Requested by <strong class="text-slate-700">${req.name}</strong></p>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed">
+                            <i class="fa-solid fa-sparkles text-indigo-500 mr-1"></i> ${req.summary}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 pt-2">
+                        <button onclick="acceptVolRequest(${req.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-check mr-1.5"></i> Accept Chat
+                        </button>
+                        <button onclick="declineVolRequest(${req.id})" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold text-sm transition">
+                            Decline
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function acceptVolRequest(id) {
+            const req = volunteerRequests.find(r => r.id === id);
+            volunteerRequests = volunteerRequests.filter(r => r.id !== id);
+            renderVolunteerRequests();
+            if (req) {
+                showToast(`Accepted live chat with ${req.name}!`);
+            }
+        }
+
+        function declineVolRequest(id) {
+            volunteerRequests = volunteerRequests.filter(r => r.id !== id);
+            renderVolunteerRequests();
+            showToast('Request passed to the next volunteer.', 'info');
+        }
+
+        // Start app
+        init();
+    </script>
+</body>
+</html>
