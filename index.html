@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillBridge — Peer Skill Help & Volunteer Network</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-indigo-50 to-emerald-50">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">SB</div>
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 leading-tight">SkillBridge</h1>
+          <p class="text-xs text-slate-500">Connect with volunteers or share your skills</p>
+        </div>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm">Log In</button>
+        <button id="tab-signup" onclick="switchAuthTab('signup')" class="py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700">Sign Up</button>
+      </div>
+
+      <!-- Error / Info Banner -->
+      <div id="auth-msg" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+          <input id="login-email" type="email" required placeholder="you@example.com"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition">
+          Log In
+        </button>
+      </form>
+
+      <!-- Signup Form -->
+      <form id="signup-form" onsubmit="handleSignup(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Username / Display Name</label>
+          <input id="signup-name" type="text" required placeholder="Alex"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+          <input id="signup-email" type="email" required placeholder="you@example.com"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="signup-password" type="password" required minlength="6" placeholder="At least 6 characters"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">I want to join as</label>
+          <select id="signup-role" onchange="toggleVolunteerSignupFields()"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+            <option value="seeker">Someone who needs help</option>
+            <option value="volunteer">A volunteer offering skills</option>
+          </select>
+        </div>
+
+        <!-- Optional Volunteer Credentials on Sign Up -->
+        <div id="signup-volunteer-fields" class="hidden space-y-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl">
+          <p class="text-xs font-semibold text-emerald-900">Volunteer Credentials (optional during sign up)</p>
+          <p class="text-[11px] text-emerald-800">Please only share public links or general descriptions—do not enter private IDs or home addresses.</p>
+          <input id="signup-skills" type="text" placeholder="Skills (e.g., Auto Repair, Coding, Tutoring)"
+            class="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm bg-white" />
+          <input id="signup-cred-link" type="url" placeholder="Portfolio / Certification URL (https://...)"
+            class="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm bg-white" />
+          <textarea id="signup-cred-note" rows="2" placeholder="Short summary of experience or certification"
+            class="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm bg-white"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition">
+          Create Account
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="relative my-6">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+        <div class="relative flex justify-center text-xs"><span class="bg-white px-2 text-slate-400">or continue with</span></div>
+      </div>
+
+      <!-- Google Sign-In + Guest -->
+      <div class="space-y-2.5">
+        <button onclick="handleGoogleSignIn()"
+          class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 border border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          Sign in with Google
+        </button>
+
+        <button onclick="loginAsGuest()"
+          class="w-full py-2.5 px-4 border border-slate-200 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700 transition">
+          Continue as Guest
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">SB</div>
+          <span class="font-bold text-lg text-slate-900">SkillBridge</span>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+          <button id="mode-seeker-btn" onclick="switchMode('seeker')"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
+            Need Help
+          </button>
+          <button id="mode-volunteer-btn" onclick="switchMode('volunteer')"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition">
+            Volunteer Mode
+          </button>
+        </div>
+
+        <!-- User Info + Sign Out -->
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <p id="header-username" class="text-sm font-semibold text-slate-900 leading-tight">Guest</p>
+            <p id="header-role" class="text-xs text-slate-500 leading-tight">Member</p>
+          </div>
+          <div id="header-avatar" class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center">G</div>
+          <button onclick="handleSignOut()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg border border-slate-200 transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+
+      <!-- SEEKER DASHBOARD -->
+      <section id="seeker-view" class="space-y-8">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <h2 class="text-2xl font-bold text-slate-900 mb-2">How can we help today?</h2>
+          <p class="text-slate-600 text-sm mb-6">
+            Start a guided chat to describe your problem and create a structured dispatch request, or post your question on the community forum.
+          </p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <button onclick="openChatModal()"
+              class="flex items-center justify-center gap-2 py-4 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition">
+              <span>Start Live Chat</span>
+            </button>
+            <button onclick="openForumModal()"
+              class="flex items-center justify-center gap-2 py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm transition">
+              <span>Open a Forum Post</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Community Forum Feed -->
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-slate-900">Forum Posts</h3>
+            <button onclick="openForumModal()" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">+ New Post</button>
+          </div>
+          <div id="forum-feed" class="space-y-4">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- VOLUNTEER DASHBOARD -->
+      <section id="volunteer-view" class="hidden space-y-8">
+        <!-- Incoming Dispatch Requests -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-xl font-bold text-slate-900 mb-1">Incoming Help Requests</h2>
+          <p class="text-sm text-slate-500 mb-4">Requests created from the live chat assistant appear here for volunteers to review and accept.</p>
+          <div id="incoming-requests" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Become a Volunteer / Share Credentials -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-xl font-bold text-slate-900 mb-1">Volunteer Application & Credentials</h2>
+          <p class="text-sm text-slate-600 mb-2">
+            Share your skills and public credentials (such as a portfolio link, certificate title, or experience summary) so others can review your background.
+          </p>
+          <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-5">
+            Privacy note: This app stores submissions locally in your browser. Please do not upload or paste private personal documents (like IDs, phone numbers, or home addresses).
+          </p>
+
+          <form id="credential-form" onsubmit="submitCredentials(event)" class="space-y-4 max-w-2xl">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Skills You Can Help With</label>
+              <input id="cred-skills" type="text" required placeholder="e.g., Car Diagnostics, HTML/CSS, Math Tutoring"
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Certification / Credential Title</label>
+              <input id="cred-title" type="text" placeholder="e.g., ASE Student Certification, FreeCodeCamp Responsive Web Design"
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Public Portfolio or Verification Link</label>
+              <input id="cred-link" type="url" placeholder="https://..."
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Experience Summary</label>
+              <textarea id="cred-summary" rows="3" required placeholder="Briefly describe your experience in these skills..."
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+            <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">
+              Submit Volunteer Credentials
+            </button>
+          </form>
+
+          <div class="mt-8 pt-6 border-t border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Submitted Credentials (Local Directory)</h3>
+            <div id="credentials-list" class="space-y-3">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- LIVE CHAT / AI TRIAGE MODAL -->
+  <div id="chat-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg flex flex-col max-h-[85vh]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900">Guided Help Request Chat</h3>
+          <p class="text-xs text-slate-500">Describe your issue to send a request to volunteers</p>
+        </div>
+        <button onclick="closeChatModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="chat-messages" class="p-5 space-y-3 overflow-y-auto flex-1 text-sm bg-slate-50"></div>
+      <form onsubmit="sendChatMessage(event)" class="p-4 border-t border-slate-200 flex gap-2">
+        <input id="chat-input" type="text" required placeholder="Describe what you need help with..."
+          class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FORUM COMPOSER MODAL -->
+  <div id="forum-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg text-slate-900">Open a Forum Post</h3>
+        <button onclick="closeForumModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitForumPost(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+          <select id="forum-category" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+            <option>Car & Auto</option>
+            <option>Tech & Coding</option>
+            <option>Home Repair</option>
+            <option>Tutoring & Study</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Title</label>
+          <input id="forum-title" type="text" required placeholder="Brief summary of your question"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Details</label>
+          <textarea id="forum-body" rows="4" required placeholder="Explain what you're stuck on and what you've already tried..."
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeForumModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm">Post to Forum</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase Auth SDK + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // TODO: Replace these placeholders with your own Firebase Web App config
+    const firebaseConfig = {
+    apiKey: "AIzaSyAEN2kK8KjLCBSBd5gAyd2YJGd2e_aTT8E",
+    authDomain: "skillbridge-21.firebaseapp.com",
+    projectId: "skillbridge-21",
+    storageBucket: "skillbridge-21.firebasestorage.app",
+    messagingSenderId: "640215662042",
+    appId: "1:640215662042:web:4c6e9c22ad72ad5aa994e3",
+    measurementId: "G-GZDF14J3FW"
+  };
+
+    let firebaseAuth = null;
+    try {
+      if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_")) {
+        const app = initializeApp(firebaseConfig);
+        firebaseAuth = getAuth(app);
+      }
+    } catch (err) {
+      console.warn("Firebase initialization skipped:", err);
+    }
+
+    window._firebaseSignInWithGoogle = async function () {
+      if (!firebaseAuth) {
+        throw new Error("Firebase is not configured yet. Add your real firebaseConfig values in index.html to enable Google Sign-In.");
+      }
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(firebaseAuth, provider);
+      return result.user;
+    };
+
+    window._firebaseSignOut = async function () {
+      if (firebaseAuth) {
+        await signOut(firebaseAuth).catch(() => {});
+      }
+    };
+  </script>
+
+  <script>
+    const STORAGE_KEYS = {
+      users: "sb_users",
+      session: "sb_session",
+      forum: "sb_forum",
+      requests: "sb_requests",
+      credentials: "sb_credentials"
+    };
+
+    let currentUser = null;
+    let chatStep = 0;
+    let draftRequest = { skill: "", problem: "" };
+
+    function getData(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function setData(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function showAuthMsg(text, isError = true) {
+      const el = document.getElementById("auth-msg");
+      el.textContent = text;
+      el.className = `mb-4 p-3 rounded-lg text-sm ${isError ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`;
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("login-form").classList.toggle("hidden", !isLogin);
+      document.getElementById("signup-form").classList.toggle("hidden", isLogin);
+      document.getElementById("tab-login").className = isLogin
+        ? "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm"
+        : "py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700";
+      document.getElementById("tab-signup").className = !isLogin
+        ? "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm"
+        : "py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700";
+      document.getElementById("auth-msg").classList.add("hidden");
+    }
+
+    function toggleVolunteerSignupFields() {
+      const role = document.getElementById("signup-role").value;
+      document.getElementById("signup-volunteer-fields").classList.toggle("hidden", role !== "volunteer");
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+      const users = getData(STORAGE_KEYS.users, []);
+      const found = users.find(u => u.email === email && u.password === password);
+      if (!found) {
+        showAuthMsg("Invalid email or password. Try signing up or continue as Guest.");
+        return;
+      }
+      startSession({ name: found.name, email: found.email, role: found.role });
+    }
+
+    function handleSignup(e) {
+      e.preventDefault();
+      const name = document.getElementById("signup-name").value.trim();
+      const email = document.getElementById("signup-email").value.trim().toLowerCase();
+      const password = document.getElementById("signup-password").value;
+      const role = document.getElementById("signup-role").value;
+      const users = getData(STORAGE_KEYS.users, []);
+      if (users.some(u => u.email === email)) {
+        showAuthMsg("An account with that email already exists. Please log in.");
+        return;
+      }
+      users.push({ name, email, password, role });
+      setData(STORAGE_KEYS.users, users);
+
+      // Save optional volunteer credentials if provided during signup
+      if (role === "volunteer") {
+        const skills = document.getElementById("signup-skills").value.trim();
+        const link = document.getElementById("signup-cred-link").value.trim();
+        const summary = document.getElementById("signup-cred-note").value.trim();
+        if (skills || link || summary) {
+          const creds = getData(STORAGE_KEYS.credentials, []);
+          creds.unshift({
+            id: Date.now(),
+            name,
+            skills: skills || "General",
+            title: "Provided at sign up",
+            link,
+            summary: summary || "No summary provided.",
+            status: "Pending review"
+          });
+          setData(STORAGE_KEYS.credentials, creds);
+        }
+      }
+
+      startSession({ name, email, role });
+    }
+
+    async function handleGoogleSignIn() {
+      try {
+        const user = await window._firebaseSignInWithGoogle();
+        startSession({
+          name: user.displayName || "Google User",
+          email: user.email || "",
+          role: "seeker"
+        });
+      } catch (err) {
+        showAuthMsg(err.message || "Google Sign-In failed.");
+      }
+    }
+
+    function loginAsGuest() {
+      startSession({ name: "Guest", email: "", role: "seeker" });
+    }
+
+    function startSession(user) {
+      currentUser = user;
+      setData(STORAGE_KEYS.session, user);
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      document.getElementById("header-username").textContent = user.name;
+      document.getElementById("header-role").textContent = user.role === "volunteer" ? "Volunteer" : "Member";
+      document.getElementById("header-avatar").textContent = (user.name || "G").charAt(0).toUpperCase();
+      switchMode(user.role === "volunteer" ? "volunteer" : "seeker");
+      renderForum();
+      renderRequests();
+      renderCredentials();
+    }
+
+    async function handleSignOut() {
+      if (window._firebaseSignOut) await window._firebaseSignOut();
+      localStorage.removeItem(STORAGE_KEYS.session);
+      currentUser = null;
+      document.getElementById("app-screen").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+      document.getElementById("auth-msg").classList.add("hidden");
+    }
+
+    function switchMode(mode) {
+      const isSeeker = mode === "seeker";
+      document.getElementById("seeker-view").classList.toggle("hidden", !isSeeker);
+      document.getElementById("volunteer-view").classList.toggle("hidden", isSeeker);
+      document.getElementById("mode-seeker-btn").className = isSeeker
+        ? "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition"
+        : "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition";
+      document.getElementById("mode-volunteer-btn").className = !isSeeker
+        ? "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition"
+        : "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition";
+    }
+
+    // FORUM
+    function openForumModal() {
+      document.getElementById("forum-modal").classList.remove("hidden");
+    }
+    function closeForumModal() {
+      document.getElementById("forum-modal").classList.add("hidden");
+    }
+    function submitForumPost(e) {
+      e.preventDefault();
+      const category = document.getElementById("forum-category").value;
+      const title = document.getElementById("forum-title").value.trim();
+      const body = document.getElementById("forum-body").value.trim();
+      const posts = getData(STORAGE_KEYS.forum, []);
+      posts.unshift({
+        id: Date.now(),
+        author: currentUser ? currentUser.name : "Guest",
+        category,
+        title,
+        body,
+        createdAt: new Date().toLocaleString()
+      });
+      setData(STORAGE_KEYS.forum, posts);
+      e.target.reset();
+      closeForumModal();
+      renderForum();
+    }
+    function renderForum() {
+      const container = document.getElementById("forum-feed");
+      const posts = getData(STORAGE_KEYS.forum, []);
+      if (!posts.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No forum posts yet. Click <strong>Open a Forum Post</strong> to create the first one.</div>`;
+        return;
+      }
+      container.innerHTML = posts.map(p => `
+        <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">${escapeHtml(p.category)}</span>
+            <span class="text-xs text-slate-400">${escapeHtml(p.createdAt)}</span>
+          </div>
+          <h4 class="font-bold text-slate-900 mb-1">${escapeHtml(p.title)}</h4>
+          <p class="text-sm text-slate-600 whitespace-pre-line mb-3">${escapeHtml(p.body)}</p>
+          <p class="text-xs text-slate-400">Posted by <span class="font-medium text-slate-600">${escapeHtml(p.author)}</span></p>
+        </article>
+      `).join("");
+    }
+
+    // GUIDED LIVE CHAT
+    function openChatModal() {
+      chatStep = 0;
+      draftRequest = { skill: "", problem: "" };
+      document.getElementById("chat-messages").innerHTML = "";
+      document.getElementById("chat-modal").classList.remove("hidden");
+      addChatBubble("bot", "Hi! What skill area do you need help with? (For example: Car & Auto, Coding, Home Repair, or Tutoring)");
+    }
+    function closeChatModal() {
+      document.getElementById("chat-modal").classList.add("hidden");
+    }
+    function addChatBubble(sender, text) {
+      const box = document.getElementById("chat-messages");
+      const isUser = sender === "user";
+      const div = document.createElement("div");
+      div.className = `flex ${isUser ? "justify-end" : "justify-start"}`;
+      div.innerHTML = `<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl ${isUser ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-800"}">${escapeHtml(text)}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addChatBubble("user", text);
+
+      if (chatStep === 0) {
+        draftRequest.skill = text;
+        chatStep = 1;
+        addChatBubble("bot", `Got it (${text}). Please describe the exact problem you're running into so we can add it to the Volunteer Mode queue.`);
+      } else if (chatStep === 1) {
+        draftRequest.problem = text;
+        chatStep = 2;
+        const reqs = getData(STORAGE_KEYS.requests, []);
+        reqs.unshift({
+          id: Date.now(),
+          author: currentUser ? currentUser.name : "Guest",
+          skill: draftRequest.skill,
+          problem: draftRequest.problem,
+          status: "Open"
+        });
+        setData(STORAGE_KEYS.requests, reqs);
+        renderRequests();
+        addChatBubble("bot", "Your request has been saved to the Volunteer Mode queue. Switch to Volunteer Mode in the top bar to see it and accept or decline it.");
+      } else {
+        addChatBubble("bot", "Your request is already in the queue. Feel free to close this window or start a new request.");
+      }
+    }
+
+    function renderRequests() {
+      const container = document.getElementById("incoming-requests");
+      const reqs = getData(STORAGE_KEYS.requests, []);
+      if (!reqs.length) {
+        container.innerHTML = `<div class="p-6 rounded-xl border border-dashed border-slate-300 text-center text-sm text-slate-500">No incoming requests yet.</div>`;
+        return;
+      }
+      container.innerHTML = reqs.map(r => `
+        <div class="p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700">${escapeHtml(r.skill)}</span>
+              <span class="text-xs font-medium text-slate-500">from ${escapeHtml(r.author)}</span>
+              <span class="text-xs font-semibold ${r.status === "Accepted" ? "text-emerald-600" : r.status === "Declined" ? "text-red-500" : "text-amber-600"}">• ${escapeHtml(r.status)}</span>
+            </div>
+            <p class="text-sm text-slate-800">${escapeHtml(r.problem)}</p>
+          </div>
+          ${r.status === "Open" ? `
+            <div class="flex gap-2 shrink-0">
+              <button onclick="updateRequestStatus(${r.id}, 'Accepted')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg">Accept</button>
+              <button onclick="updateRequestStatus(${r.id}, 'Declined')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">Decline</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    function updateRequestStatus(id, status) {
+      const reqs = getData(STORAGE_KEYS.requests, []).map(r => r.id === id ? { ...r, status } : r);
+      setData(STORAGE_KEYS.requests, reqs);
+      renderRequests();
+    }
+
+    // VOLUNTEER CREDENTIALS
+    function submitCredentials(e) {
+      e.preventDefault();
+      const creds = getData(STORAGE_KEYS.credentials, []);
+      creds.unshift({
+        id: Date.now(),
+        name: currentUser ? currentUser.name : "Guest",
+        skills: document.getElementById("cred-skills").value.trim(),
+        title: document.getElementById("cred-title").value.trim() || "None listed",
+        link: document.getElementById("cred-link").value.trim(),
+        summary: document.getElementById("cred-summary").value.trim(),
+        status: "Pending review"
+      });
+      setData(STORAGE_KEYS.credentials, creds);
+      e.target.reset();
+      renderCredentials();
+    }
+
+    function renderCredentials() {
+      const container = document.getElementById("credentials-list");
+      const creds = getData(STORAGE_KEYS.credentials, []);
+      if (!creds.length) {
+        container.innerHTML = `<p class="text-sm text-slate-500">No volunteer credentials submitted yet.</p>`;
+        return;
+      }
+      container.innerHTML = creds.map(c => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-semibold text-sm text-slate-900">${escapeHtml(c.name)}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">${escapeHtml(c.status)}</span>
+          </div>
+          <p class="text-xs font-medium text-emerald-700 mb-1">Skills: ${escapeHtml(c.skills)}</p>
+          <p class="text-xs text-slate-600 mb-1">Credential: ${escapeHtml(c.title)}</p>
+          <p class="text-sm text-slate-700 mb-1">${escapeHtml(c.summary)}</p>
+          ${c.link ? `<a href="${escapeHtml(c.link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-600 hover:underline">View public link &rarr;</a>` : ""}
+        </div>
+      `).join("");
+    }
+
+    // Restore session on load
+    const saved = getData(STORAGE_KEYS.session, null);
+    if (saved) startSession(saved);
+  </script>
+</body>
+</html>
